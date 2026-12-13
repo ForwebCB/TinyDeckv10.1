@@ -303,20 +303,23 @@ export function applyTheme(
     setBrandPale('dark', 0, 0);
     setAccent(hsl(82, 65), hsl(74, 68), hsl(66, 70));
   } else if (displayMode === 'medium') {
-    // True mid-tone: distinctly richer than Light, softer than Dark, with
-    // crisp dark text on every surface.
-    root.style.setProperty('--surface-page', '#c7d0da');
-    root.style.setProperty('--surface-surface', '#dbe2e9');
-    root.style.setProperty('--surface-surface-alt', '#cfd8e1');
-    root.style.setProperty('--surface-surface-inset', '#e4e9ef');
-    root.style.setProperty('--surface-text', '#1f2630');
-    root.style.setProperty('--surface-text-strong', '#12181f');
-    root.style.setProperty('--surface-text-muted', '#46505e');
-    root.style.setProperty('--surface-text-faint', '#64707f');
-    root.style.setProperty('--surface-border-soft', '#aab6c4');
-    root.style.setProperty('--surface-header-from', '#313e5a');
-    root.style.setProperty('--surface-header-to', '#43537a');
-    root.style.setProperty('--surface-header-text', '#f2f5f9');
+    // True mid-tone in the theme's hue: distinctly richer than Light, softer
+    // than Dark, with crisp dark text on every surface.
+    const MS = Math.max(16, Math.min(46, baseSat * 0.55));
+    const m = (l: number, s = MS) => hsl(l, s);
+    root.style.setProperty('--surface-page', m(74));
+    root.style.setProperty('--surface-surface', m(87));
+    root.style.setProperty('--surface-surface-alt', m(79));
+    root.style.setProperty('--surface-surface-inset', m(92));
+    root.style.setProperty('--surface-text', m(16, Math.max(24, MS)));
+    root.style.setProperty('--surface-text-strong', m(9, Math.max(24, MS)));
+    root.style.setProperty('--surface-text-muted', m(28, Math.max(20, MS)));
+    root.style.setProperty('--surface-text-faint', m(40, Math.max(16, MS)));
+    root.style.setProperty('--surface-border-soft', m(62));
+    const HS = Math.max(30, Math.min(80, baseSat * 0.8));
+    root.style.setProperty('--surface-header-from', hsl(24, HS));
+    root.style.setProperty('--surface-header-to', hsl(34, HS));
+    root.style.setProperty('--surface-header-text', hsl(96, 30));
     setSlate([86, 81, 73, 60, 48, 38, 30, 22, 15, 9], 14);
     setBrandPale('light', 90, 50);
     setAccent(shades[800], shades[700], shades[600]);
