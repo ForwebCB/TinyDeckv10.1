@@ -20,8 +20,8 @@ export type DisplayMode = 'light' | 'dark' | 'medium' | 'custom';
 
 export const DISPLAY_MODES: { id: DisplayMode; label: string; hint: string }[] = [
   { id: 'light', label: 'Light', hint: 'Bright surfaces, dark text' },
+  { id: 'medium', label: 'Medium', hint: 'Mid-tone surfaces, dark text' },
   { id: 'dark', label: 'Dark', hint: 'Deep surfaces, light text' },
-  { id: 'medium', label: 'Medium', hint: 'Soft gray-blue canvas' },
   { id: 'custom', label: 'Custom', hint: 'Pick 1 of 4 hue-matched shades' },
 ];
 
@@ -303,20 +303,22 @@ export function applyTheme(
     setBrandPale('dark', 0, 0);
     setAccent(hsl(82, 65), hsl(74, 68), hsl(66, 70));
   } else if (displayMode === 'medium') {
-    root.style.setProperty('--surface-page', '#dfe5ec');
-    root.style.setProperty('--surface-surface', '#f6f7f9');
-    root.style.setProperty('--surface-surface-alt', '#e9edf2');
-    root.style.setProperty('--surface-surface-inset', '#eef1f5');
-    root.style.setProperty('--surface-text', '#252b36');
-    root.style.setProperty('--surface-text-strong', '#161a22');
-    root.style.setProperty('--surface-text-muted', '#4d5764');
-    root.style.setProperty('--surface-text-faint', '#6b7482');
-    root.style.setProperty('--surface-border-soft', '#c3ccd8');
-    root.style.setProperty('--surface-header-from', '#33415c');
-    root.style.setProperty('--surface-header-to', '#46557a');
+    // True mid-tone: distinctly richer than Light, softer than Dark, with
+    // crisp dark text on every surface.
+    root.style.setProperty('--surface-page', '#c7d0da');
+    root.style.setProperty('--surface-surface', '#dbe2e9');
+    root.style.setProperty('--surface-surface-alt', '#cfd8e1');
+    root.style.setProperty('--surface-surface-inset', '#e4e9ef');
+    root.style.setProperty('--surface-text', '#1f2630');
+    root.style.setProperty('--surface-text-strong', '#12181f');
+    root.style.setProperty('--surface-text-muted', '#46505e');
+    root.style.setProperty('--surface-text-faint', '#64707f');
+    root.style.setProperty('--surface-border-soft', '#aab6c4');
+    root.style.setProperty('--surface-header-from', '#313e5a');
+    root.style.setProperty('--surface-header-to', '#43537a');
     root.style.setProperty('--surface-header-text', '#f2f5f9');
-    setSlate([93, 88, 80, 66, 52, 42, 33, 25, 17, 10], 14);
-    setBrandPale('light', 88, 45);
+    setSlate([86, 81, 73, 60, 48, 38, 30, 22, 15, 9], 14);
+    setBrandPale('light', 90, 50);
     setAccent(shades[800], shades[700], shades[600]);
   } else if (displayMode === 'custom') {
     const sw = buildCustomSwatches(valid)[customTier - 1];

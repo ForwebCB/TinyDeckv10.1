@@ -63,7 +63,7 @@ function CustomSwatchPopup({
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-center justify-center p-4" onClick={onClose}>
       <div
-        className="w-full max-w-sm bg-white rounded-3xl shadow-2xl p-5 card-enter"
+        className="w-full max-w-sm surface-card rounded-3xl shadow-2xl p-5 card-enter"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-label="Custom display shade"
@@ -126,12 +126,12 @@ function GuideModal({ onClose }: { onClose: () => void }) {
   return (
     <div className="fixed inset-0 z-50 bg-slate-900/60 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={onClose}>
       <div
-        className="w-full max-w-lg bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[85vh] overflow-y-auto"
+        className="w-full max-w-lg surface-card rounded-t-3xl sm:rounded-3xl shadow-2xl max-h-[85vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-label="How to use TinyDeck"
       >
-        <div className="sticky top-0 bg-white/95 backdrop-blur border-b border-slate-100 px-5 py-4 flex items-center justify-between">
+        <div className="sticky top-0 surface-card backdrop-blur border-b border-soft px-5 py-4 flex items-center justify-between">
           <h3 className="font-extrabold text-slate-800">How to Use / Guide</h3>
           <button onClick={onClose} aria-label="Close guide" className="p-1.5 rounded-full text-slate-400 active:bg-slate-100">
             <X size={20} />
@@ -322,7 +322,7 @@ export function SettingsScreen({
       <h2 className="text-xl font-extrabold text-slate-800 pt-2">Settings</h2>
 
       {/* Profile switcher */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+      <div className="surface-card rounded-2xl border border-soft p-4 space-y-3">
         <h3 className="font-bold text-sm text-slate-700 flex items-center gap-2">
           <Users size={16} className="text-brand-500" /> Profile
         </h3>
@@ -348,7 +348,7 @@ export function SettingsScreen({
       </div>
 
       {/* Display mode */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+      <div className="surface-card rounded-2xl border border-soft p-4 space-y-3">
         <h3 className="font-bold text-sm text-slate-700 flex items-center gap-2">
           <Palette size={16} className="text-brand-500" /> Display mode
         </h3>
@@ -373,12 +373,12 @@ export function SettingsScreen({
                 }}
                 aria-pressed={selected}
                 className={`flex items-start gap-2 rounded-2xl border-2 p-3 text-left transition-all active:scale-[0.98] ${
-                  displayMode === m.id ? 'border-brand-500 bg-brand-50 shadow-sm' : 'border-slate-200 bg-white'
+                  displayMode === m.id ? 'border-brand-500 bg-brand-50 shadow-sm' : 'border-soft surface-card'
                 }`}
               >
                 <Icon size={18} className={displayMode === m.id ? 'text-brand-600 mt-0.5' : 'text-slate-400 mt-0.5'} />
                 <span className="min-w-0">
-                  <span className={`block text-sm font-bold ${displayMode === m.id ? 'text-brand-700' : 'text-slate-700'}`}>
+                  <span className={`block text-sm font-bold ${displayMode === m.id ? 'text-brand-700' : 'text-body'}`}>
                     {m.label}
                   </span>
                   <span className="block text-[10px] text-slate-400 leading-snug">{m.hint}</span>
@@ -398,7 +398,7 @@ export function SettingsScreen({
       </div>
 
       {/* How to use / Guide */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4">
+      <div className="surface-card rounded-2xl border border-soft p-4">
         <button
           onClick={() => setShowGuide(true)}
           className="w-full flex items-center justify-center gap-2 bg-brand-50 active:bg-brand-100 text-brand-700 font-bold rounded-xl py-3 text-sm transition-colors"
@@ -408,7 +408,7 @@ export function SettingsScreen({
       </div>
 
       {/* Supabase cloud sync */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+      <div className="surface-card rounded-2xl border border-soft p-4 space-y-3">
         <h3 className="font-bold text-sm text-slate-700 flex items-center gap-2">
           <Cloud size={16} className="text-brand-500" /> Cloud sync (Supabase)
         </h3>
@@ -431,7 +431,7 @@ export function SettingsScreen({
       </div>
 
       {/* Google Sheets sync */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+      <div className="surface-card rounded-2xl border border-soft p-4 space-y-3">
         <h3 className="font-bold text-sm text-slate-700 flex items-center gap-2">
           <Link2 size={16} className="text-brand-500" /> Google Sheets sync
         </h3>
@@ -485,7 +485,7 @@ export function SettingsScreen({
       </div>
 
       {/* CSV file import */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+      <div className="surface-card rounded-2xl border border-soft p-4 space-y-2">
         <h3 className="font-bold text-sm text-slate-700">Import CSV file</h3>
         <p className="text-xs text-slate-500">Offline alternative: import a .csv file directly.</p>
         <input
@@ -500,7 +500,7 @@ export function SettingsScreen({
       </div>
 
       {/* Sound & effects */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-2">
+      <div className="surface-card rounded-2xl border border-soft p-4 space-y-2">
         <h3 className="font-bold text-sm text-slate-700">Sounds & effects</h3>
         <p className="text-xs text-slate-500">Synthesized answer sounds and 5-in-a-row sparkles. Saved per profile.</p>
         <label className="flex items-center justify-between text-sm text-slate-600">
@@ -518,7 +518,7 @@ export function SettingsScreen({
       </div>
 
       {/* Theme color */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+      <div className="surface-card rounded-2xl border border-soft p-4 space-y-3">
         <h3 className="font-bold text-sm text-slate-700 flex items-center gap-2">
           <Palette size={16} className="text-brand-500" /> Theme color (hex)
         </h3>
@@ -579,7 +579,7 @@ export function SettingsScreen({
       </div>
 
       {/* Backup */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4 space-y-3">
+      <div className="surface-card rounded-2xl border border-soft p-4 space-y-3">
         <h3 className="font-bold text-sm text-slate-700">Backup</h3>
         <button
           onClick={downloadBackup}
@@ -607,7 +607,7 @@ export function SettingsScreen({
       </div>
 
       {/* Sheet format */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-4">
+      <div className="surface-card rounded-2xl border border-soft p-4">
         <h3 className="font-bold text-sm text-slate-700 mb-2">Sheet format</h3>
         <code className="block text-[11px] bg-slate-50 rounded-lg p-3 text-slate-600 leading-relaxed overflow-x-auto">
           id,deck,tags,front_text,front_image,back_text,back_image,hint,difficulty

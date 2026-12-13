@@ -265,9 +265,9 @@ export default function App() {
 
   if (!settings || !hydrated) {
     return (
-      <div className="min-h-screen bg-brand-50 flex flex-col items-center justify-center gap-3">
+      <div className="min-h-screen surface-page flex flex-col items-center justify-center gap-3">
         <RefreshCw className="animate-spin text-brand-500" size={28} />
-        <p className="text-sm text-slate-500">Loading your progress from the cloud...</p>
+        <p className="text-sm text-muted">Loading your progress from the cloud...</p>
       </div>
     );
   }
@@ -311,7 +311,7 @@ export default function App() {
   const totalStreak = settings.streak;
 
   return (
-    <div className="min-h-screen bg-brand-50 surface-page theme-fade pb-24 font-sans text-slate-800">
+    <div className="min-h-screen bg-brand-50 surface-page theme-fade pb-24 font-sans text-body">
       {/* Header */}
       <header className="sticky top-0 z-20 bg-gradient-to-b from-brand-600 to-brand-500 header-gradient text-white rounded-b-3xl px-5 pt-6 pb-5 shadow-lg shadow-black/20">
         <div className="flex items-center justify-between">
@@ -385,8 +385,8 @@ export default function App() {
                 <MasteryRing pct={lastStudied.mastery} />
                 <span className="flex-1 min-w-0">
                   <span className="block text-[10px] font-bold uppercase tracking-wide text-accent">Continue studying</span>
-                  <span className="block font-bold text-slate-800 truncate">{lastStudied.name}</span>
-                  <span className="block text-xs text-slate-500">Pick up where you left off</span>
+                  <span className="block font-bold text-strong truncate">{lastStudied.name}</span>
+                  <span className="block text-xs text-muted">Pick up where you left off</span>
                 </span>
                 <Play size={20} className="text-brand-500 shrink-0" fill="currentColor" />
               </button>
@@ -490,12 +490,12 @@ export default function App() {
             )}
 
             {/* Deck list */}
-            <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wide mt-5 mb-2 px-1">Your decks</h2>
+            <h2 className="text-sm font-bold text-muted uppercase tracking-wide mt-5 mb-2 px-1">Your decks</h2>
             {decks.length === 0 ? (
               <div className="surface-card rounded-2xl border border-slate-200 p-6 text-center">
                 <Layers size={32} className="mx-auto text-slate-300 mb-2" />
-                <p className="font-semibold text-slate-700">No cards yet</p>
-                <p className="text-sm text-slate-500 mt-1">
+                <p className="font-semibold text-body">No cards yet</p>
+                <p className="text-sm text-muted mt-1">
                   {online
                     ? 'Fetching your Piping & P&ID Master Deck...'
                     : 'Connect online to pull your deck, or tap “Card” to create one.'}
@@ -540,7 +540,7 @@ export default function App() {
             {/* Mastery summary */}
             {cards.length > 0 && (
               <div className="mt-5 surface-card rounded-2xl border border-slate-200 p-4">
-                <h3 className="font-bold text-sm text-slate-700 mb-3">Mastery breakdown</h3>
+                <h3 className="font-bold text-sm text-body mb-3">Mastery breakdown</h3>
                 <div className="grid grid-cols-4 gap-2 text-center">
                   {(['new', 'learning', 'familiar', 'mastered'] as const).map((lvl) => {
                     const n = cards.filter((c) => masteryLevel(c.strength) === lvl).length;

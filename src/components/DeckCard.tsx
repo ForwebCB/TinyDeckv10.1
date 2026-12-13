@@ -37,7 +37,7 @@ export function MasteryRing({ pct }: { pct: number }) {
         role="img"
         aria-label={`${tier.label}: ${pct}% mastery`}
       >
-        <circle cx="26" cy="26" r={r} fill="none" stroke="#e2e8f0" strokeWidth="6" />
+        <circle cx="26" cy="26" r={r} fill="none" stroke="var(--surface-border-soft)" strokeWidth="6" />
         <circle
           cx="26"
           cy="26"
@@ -50,7 +50,7 @@ export function MasteryRing({ pct }: { pct: number }) {
           strokeDashoffset={c * (1 - Math.min(pct, 100) / 100)}
           className="transition-all duration-700"
         />
-        <text x="26" y="26" textAnchor="middle" dy="5" fontSize="12" fontWeight="800" fill="#334155" transform="rotate(90 26 26)">
+        <text x="26" y="26" textAnchor="middle" dy="5" fontSize="12" fontWeight="800" fill="var(--surface-text-strong)" transform="rotate(90 26 26)">
           {pct}%
         </text>
       </svg>
@@ -91,7 +91,7 @@ function TierPickerMenu({
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 top-10 z-40 w-52 bg-white rounded-xl border border-slate-200 shadow-lg py-1.5 card-enter">
+          <div className="absolute right-0 top-10 z-40 w-52 surface-card rounded-xl border border-soft shadow-lg py-1.5 card-enter">
             <p className="px-3 pb-1 pt-0.5 text-[10px] font-bold uppercase tracking-wide text-slate-400">Difficulty tier</p>
             {tiers.map((t) => (
               <button
@@ -174,7 +174,7 @@ export function DeckCard({ deck, cards, mastery, onStudy, onPracticeTiers, onOpe
   const hasTiers = onPracticeTiers !== undefined && computeTiers(cards).length > 1;
 
   return (
-    <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden card-enter">
+    <div className="surface-card rounded-2xl border border-soft shadow-sm overflow-hidden card-enter">
       <div className="flex items-center gap-3 p-4">
         {preview ? (
           <div className="w-[52px] h-[52px] rounded-xl overflow-hidden bg-slate-100 shrink-0">
@@ -182,8 +182,8 @@ export function DeckCard({ deck, cards, mastery, onStudy, onPracticeTiers, onOpe
           </div>
         ) : null}
         <div className="flex-1 min-w-0">
-          <h3 className="font-bold text-slate-800 truncate">{deck.name}</h3>
-          <p className="text-xs text-slate-500">
+          <h3 className="font-bold text-strong truncate">{deck.name}</h3>
+          <p className="text-xs text-muted">
             {cards.length} cards{due > 0 ? ` · ${due} due` : ' · all caught up'}
           </p>
           <div className="flex items-center gap-1.5 mt-1">
@@ -209,7 +209,7 @@ export function DeckCard({ deck, cards, mastery, onStudy, onPracticeTiers, onOpe
       {onOpenPath && (
         <button
           onClick={onOpenPath}
-          className="w-full bg-white active:bg-brand-50 text-brand-700 font-bold text-sm py-2.5 flex items-center justify-center gap-1.5 transition-colors border-t border-slate-100"
+          className="w-full surface-card active:bg-brand-50 text-brand-700 font-bold text-sm py-2.5 flex items-center justify-center gap-1.5 transition-colors border-t border-soft"
         >
           <Award size={15} /> Learning path
         </button>

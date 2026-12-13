@@ -2,34 +2,33 @@
 
 ## Product intent & audience
 
-- Flashcard study app (Vite + React + TypeScript) with decks, study sessions, stats, tier roadmap, custom packs, card browser/editor.
-- Users choose between two profiles: "CB" (personal) and "Guest". Profile picker appears on entry.
-- Supabase cloud sync plus IndexedDB offline persistence — both must remain intact; never remove functionality when refactoring.
+- Flashcard/spaced-repetition study app (Vite + React) with deck cards, mastery tracking (semantic colors: gold, green, orange/amber, red/rose), and per-card progress rings.
+- Multi-user via two selectable profiles: "CB" and "Guest".
+- Persistence: Supabase cloud sync plus local IndexedDB; both must be preserved.
 
 ## Brand personality & voice
 
-- Friendly, study-companion tone; concise UI copy, no fluff.
-- Supportive framing around progress (mastery, familiar vs. learning states).
+- Study-focused, calm and clarity-first; UI copy is concise and functional.
 
 ## Visual design & UX direction
 
-- Theme engine: `applyTheme()` in `src/lib/theme.ts` sets `--surface-*` CSS variables (page, surface, surface-alt, surface-inset, text/strong/muted/faint, border-soft, header-from/to/text). Custom shades derive from `buildCustomSwatches(hex)` lightness tiers.
-- Display modes in Settings: 4 buttons (Light, Medium, Dark, Custom) + 4-swatch gradient popup (Feather, Cloud, Dusk, Deep, lightest → darkest) using the user's chosen hex hue. Must remain intact.
-- Behavior: Light = bright surfaces + dark text; Medium = mid-tone canvas/cards; Dark = deep night surfaces + light text; Custom swatches apply exact tiers app-wide. Auto high-contrast text flips per surface lightness; 300ms transitions on theme change.
-- Key screens/components: `App.tsx`, `DeckCard`, `StudySession`, `SessionStart`, `TierRoadmap`, `CustomPacksScreen`, `StatsScreen`, `SettingsScreen`, `CardBrowser`, `CardEditor`, `ProfilePicker`.
-- Surfaces to theme: page bg, cards, inputs, modals, bottom nav, header gradient, borders, text.
-- Semantic status colors are protected and never re-themed: gold (mastered star / 100%), green (high accuracy), orange/amber (mid), red/rose (low) on rings, badges, water-fill nodes, breakdowns.
-- Mobile-first; bottom navigation bar pattern.
+- Theme system: 4 display modes — **Light, Medium, Dark, Custom** (Settings cards in that order).
+  - Light: bright canvas, white cards, dark slate text.
+  - Medium: true mid-tone (richer than Light, softer than Dark) with crisp dark text.
+  - Dark: deep night mode, elevated dark cards, light/white text.
+  - Custom: 4 swatches lightest→darkest — `Feather`, `Cloud`, `Dusk`, `Deep` — via `buildCustomSwatches(hex)`; Custom picker is a popup UI in Settings.
+- Architecture: `src/lib/theme.ts` `applyTheme()` sets all 12 `--surface-*` CSS variables (page, surface, surface-alt, surface-inset, text tiers ×4, border-soft, header gradient from/to, header-text) for every mode; contrast text is automatic (dark text on Light/Medium/Feather/Cloud; light text on Dark/Dusk/Deep).
+- Tailwind remapping in `src/index.css`: raw utility classes (`bg-white`, `bg-slate-50/100`, `text-slate-400–800`, `border-slate-200`, `from-brand-600 to-brand-500` header gradient, pale `bg-brand-50`) resolve to `--surface-*` tokens so screens re-skin per mode. Brand-colored text (`text-brand-600/700`) is remapped for contrast, but brand button fills keep white text; mastery colors are never remapped.
+- Key components tokenized: `App.tsx`, `DeckCard.tsx` (incl. SVG mastery ring colors), `SettingsScreen.tsx`, `ProfilePicker.tsx`. Avoid literal `bg-white`/raw slate utilities in new components — use surface tokens.
+- Pitfalls noted: avoid inventing invalid utilities like `surface-card/95`.
 
 ## Decisions, constraints & rationale
 
-- Hardcoded Tailwind classes (`bg-white`, `text-slate-*`, `border-slate-200`, etc.) historically broke theming; direction is to remap all surfaces to `--surface-*` variables via `src/index.css` / `tailwind.config.js`.
-- Main screen (header, search, tag chips, deck list, mastery summary, bottom nav) is fully wired; build/type-check passing.
-- Verify changes with `npm run build` (zero TS/CSS errors expected).
-- No secrets (keys, tokens, passwords, demo credentials) stored in memory or code; Supabase auth config referenced via secure env/config only.
+- Additive-only changes: never remove existing functionality (sync, IndexedDB, profiles, Display Mode buttons, Custom popup).
+- Class-remapping at CSS level preferred over editing every component, enabling mode switching without per-component edits.
+- `npm run build` must pass with zero errors after theme work.
 
 ## Open questions & assumptions
 
-- Remaining screens (StudySession, SessionStart, Stats, TierRoadmap, CustomPacks, CardBrowser/Editor, ProfilePicker) still contain hardcoded whites; need the same class→variable swaps in a follow-up turn.
-- Exact hex hue source for Custom swatches assumed persisted per-profile (confirm storage key location if issues arise).
-- Assumed Dark is intended as true night mode, not just dimmed Light.
+- Assumed the custom hex picker takes a single base color expanded into the 4-tier ramp; exact hue relationships between swatches not yet confirmed.
+- Whether additional screens/components outside the four named ones still contain literal surface colors is unverified.
