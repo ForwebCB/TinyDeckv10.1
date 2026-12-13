@@ -113,13 +113,24 @@
      header gradient) re-skin automatically. Specificity is raised past the
      generated Tailwind utilities; hover:/active: variants keep composing
      because they emit their own layered rules on the same class list.
-     Semantic status colors (amber/emerald/rose/orange, bg-slate-100 chips,
-     disabled:bg-slate-200) are deliberately NOT remapped. */
+     Semantic status colors (amber/emerald/rose/orange) and disabled:bg-slate-200
+     are deliberately NOT remapped. */
   .bg-white {
     background-color: var(--surface-surface);
   }
   .bg-slate-50 {
     background-color: var(--surface-surface-alt);
+  }
+  /* Pale brand fills (badges, active states, tinted panels) read from --brand-50,
+     which setBrandPale() flips per mode: solid pale tint on light modes, a faint
+     white overlay on dark modes. */
+  .bg-brand-50 {
+    background-color: var(--brand-50);
+  }
+  /* Inset wells, tracks, chips, disabled fills: one tier darker/lighter than the
+     card in every mode. */
+  .bg-slate-100 {
+    background-color: var(--surface-surface-inset);
   }
   .text-slate-800,
   .text-slate-700 {
@@ -145,6 +156,8 @@
   .text-brand-700 {
     color: var(--accent-strong);
   }
+  /* Header gradient remaps to the mode's header roles; other brand gradients
+     keep their literal ramp colors. */
   .bg-gradient-to-b.from-brand-600.to-brand-500 {
     background-image: linear-gradient(to bottom, var(--surface-header-from), var(--surface-header-to));
   }
