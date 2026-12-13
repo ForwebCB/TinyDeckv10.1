@@ -6,9 +6,9 @@ import { DEFAULT_PUBLISHED_TIERED_CSV_URL, DEFAULT_SHEETS_CSV_URL } from './type
 import { getAllCards, getAllStats, getReviewStates, putCards, putDailyStats, putReviewStates, getSettings, saveSettings } from './db';
 import { getActiveProfile, isProfileId } from './profile';
 
-const FALLBACK_SUPABASE_URL = 'https://jmdpdmpzybanzlinkbye.supabase.co';
+const FALLBACK_SUPABASE_URL = 'https://pqswttzbukdwroxqqrjs.supabase.co';
 const FALLBACK_SUPABASE_KEY =
-  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImptZHBkbXB6eWJhbnpsaW5rYnllIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxNDA3MzksImV4cCI6MjExMjcxNjczOX0.GzbRZogkEDTTxTOfn_6InTPc-pC5PHbFJvodPGJa3oo';
+  'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBxc3d0dHpidWtkd3JveHFxcmpzIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcxNDk5NTQsImV4cCI6MjExMjcyNTk1NH0.4h67b067VLxiL_8t9IJG04hVbBlQ_QrNH7YPskLI9rE';
 
 function resolveEnv(value: string | undefined, fallback: string): string {
   const v = (value || '').trim();
@@ -332,17 +332,6 @@ export interface HydrationResult {
   learnedCards: number;
 }
 
-/**
- * Cloud-first hydration for fresh browsers/devices: ALWAYS query
- * public.user_progress for this profile and await the result BEFORE the app
- * renders deck percentages or uploads anything.
- *
- * Pull-only — it never writes, so empty local state can never clobber
- * non-empty cloud progress. Restores into IndexedDB: card content + review
- * states (cards_state), daily stats, sheets_csv_url, xp, streak,
- * last_study_date, and theme_hex. Callers then merge the fetched CSV with the
- * restored card states so rings and tiers show correctly on first load.
- */
 export async function hydrateFromCloudFirst(profile: ProfileId): Promise<HydrationResult> {
   try {
     const row = await readCloudRow(profile);
@@ -359,8 +348,6 @@ export async function hydrateFromCloudFirst(profile: ProfileId): Promise<Hydrati
     const remoteCards = normalizeCardContents(row?.cards_state);
     if (remoteCards.length > 0) await putCards(remoteCards, profile);
 
-    // Merge, never overwrite: whichever side has more review history per card
-    // wins, so a device that studied offline keeps its progress.
     const localReviewMap = await getReviewStates(profile);
     const localReviews: Record<string, ReviewState> = {};
     for (const [cardId, state] of localReviewMap) localReviews[cardId] = state;
@@ -382,7 +369,6 @@ export async function hydrateFromCloudFirst(profile: ProfileId): Promise<Hydrati
         streak: Math.max(settings.streak ?? 0, row?.streak ?? 0),
         lastStudyDate: row?.last_study_date || settings.lastStudyDate,
         themeHex: row?.theme_hex || statsThemeHex || settings.themeHex || '',
-        // Adopt the cloud's sheet link whenever this device is still on a default.
         sheetsCsvUrl: isDefaultCsvUrl(settings.sheetsCsvUrl) && remoteCsvUrl ? remoteCsvUrl : settings.sheetsCsvUrl,
         displayMode: displayModeFromStats(row?.stats) ?? displayModeFromRow(row),
         customTier: customTierFromStats(row?.stats) ?? customTierFromRow(row),
@@ -408,17 +394,6 @@ export async function hydrateFromCloudFirst(profile: ProfileId): Promise<Hydrati
   }
 }
 
-/**
- * Sync the active profile's progress with `public.user_progress`
- * (one row per user_id: 'CB' / 'Guest').
- *
- * Non-destructive merge: per-card review state keeps the higher reviewCount
- * (newer lastReviewedAt on ties), xp/streak take the higher value, daily
- * stats merge by date with the higher counts. Nothing local or cloud-side is
- * ever wiped. Missing config or being offline simply skips (local IndexedDB
- * keeps working); genuine Supabase errors are thrown with a specific message
- * so the caller can display it.
- */
 export async function syncProgressWithSupabase(
   arg?: ProfileId | Settings
 ): Promise<CloudSyncResult> {
@@ -456,8 +431,6 @@ export async function syncProgressWithSupabase(
     throw new Error(cloudErrorMessage(error, 'could not read your progress'));
   }
 
-  // Pull card content first so a new device gets the deck itself, then read
-  // the (now complete) local set for the merge.
   const remoteCards = normalizeCardContents(remoteRow?.cards_state);
   if (remoteCards.length > 0) {
     await putCards(remoteCards, profile);
@@ -483,8 +456,6 @@ export async function syncProgressWithSupabase(
     .sort();
   const lastStudyDate = studyDates.length > 0 ? studyDates[studyDates.length - 1] : undefined;
 
-  // Sheet URL: pull the cloud URL only when this device has no custom one yet,
-  // so a profile's locally saved URL is never clobbered.
   let pulledCsvUrl: string | null = null;
   let sheetsCsvUrl = settings.sheetsCsvUrl || '';
   const remoteCsvUrl = (remoteRow?.sheets_csv_url || '').trim();
@@ -493,8 +464,6 @@ export async function syncProgressWithSupabase(
     pulledCsvUrl = remoteCsvUrl;
   }
 
-  // Apply the merged state locally (review rows for cards not on this device
-  // yet are kept too, so they take effect if the card content arrives later).
   await putReviewStates(mergedReviews, profile);
   await putDailyStats(mergedStats, profile);
   await saveSettings(
