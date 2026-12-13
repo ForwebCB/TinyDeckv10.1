@@ -260,35 +260,37 @@ export function applyTheme(
   root.setAttribute('data-display-mode', displayMode);
   root.setAttribute('data-custom-tier', String(customTier));
 
-  const surfaces: Record<string, string> = {
-    'page': '',
-    'surface': '',
-    'surface-alt': '',
-    'surface-inset': '',
-    'text': '',
-    'text-strong': '',
-    'text-muted': '',
-    'text-faint': '',
-    'border-soft': '',
-    'header-from': '',
-    'header-to': '',
-    'header-text': '',
+  const { h, s: baseSat } = (() => {
+    const { r, g, b } = hexToRgb(valid);
+    return rgbToHsl(r, g, b);
+  })();
+  const hsl = (l: number, s: number) => `hsl(${h.toFixed(1)} ${s.toFixed(1)}% ${l}%)`;
+  // Neutral ramp: heavily desaturated so slate stays gray, just hue-tinted.
+  const setSlate = (lightness: number[], s: number) => {
+    const steps = ['50', '100', '200', '300', '400', '500', '600', '700', '800', '900'];
+    lightness.forEach((l, i) => root.style.setProperty(`--slate-${steps[i]}`, hsl(l, s)));
   };
-  for (const k of Object.keys(surfaces)) root.style.removeProperty(`--surface-${k}`);
+  const setBrandPale = (mode: 'light' | 'dark', l: number, s: number) => {
+    const alpha = mode === 'dark'
+      ? ['rgba(255,255,255,0.08)', 'rgba(255,255,255,0.13)', 'rgba(255,255,255,0.18)']
+      : [hsl(l, s), hsl(l + 4, Math.min(100, s * 1.1)), hsl(l + 8, Math.min(100, s * 1.2))];
+    (['--brand-50', '--brand-100', '--brand-200'] as const).forEach((v, i) => root.style.setProperty(v, alpha[i]));
+  };
+  // Accent TEXT roles (read on cards), separate from bg-brand-* which stays a
+  // vivid mid tone with white text in every mode.
+  const setAccent = (strong: string, accent: string, soft: string) => {
+    root.style.setProperty('--accent-strong', strong);
+    root.style.setProperty('--accent', accent);
+    root.style.setProperty('--accent-soft', soft);
+  };
 
   if (displayMode === 'dark') {
-    const S = Math.max(14, Math.min(40, (() => {
-      const { r, g, b } = hexToRgb(valid);
-      return rgbToHsl(r, g, b).s;
-    })() * 0.6));
-    const c = (l: number, s = S) => `hsl(${(() => {
-      const { r, g, b } = hexToRgb(valid);
-      return rgbToHsl(r, g, b).h.toFixed(1);
-    })()} ${s}% ${l}%)`;
+    const S = Math.max(14, Math.min(40, baseSat * 0.6));
+    const c = (l: number, s = S) => hsl(l, s);
     root.style.setProperty('--surface-page', c(11));
-    root.style.setProperty('--surface-surface', c(18));
-    root.style.setProperty('--surface-surface-alt', c(14));
-    root.style.setProperty('--surface-surface-inset', c(24));
+    root.style.setProperty('--surface-surface', c(17));
+    root.style.setProperty('--surface-surface-alt', c(13));
+    root.style.setProperty('--surface-surface-inset', c(23));
     root.style.setProperty('--surface-text', c(95, 30));
     root.style.setProperty('--surface-text-strong', c(97, 25));
     root.style.setProperty('--surface-text-muted', c(72, 20));
@@ -297,6 +299,9 @@ export function applyTheme(
     root.style.setProperty('--surface-header-from', c(22));
     root.style.setProperty('--surface-header-to', c(28));
     root.style.setProperty('--surface-header-text', c(97, 25));
+    setSlate([14, 18, 24, 45, 62, 72, 80, 87, 93, 97], 18);
+    setBrandPale('dark', 0, 0);
+    setAccent(hsl(82, 65), hsl(74, 68), hsl(66, 70));
   } else if (displayMode === 'medium') {
     root.style.setProperty('--surface-page', '#dfe5ec');
     root.style.setProperty('--surface-surface', '#f6f7f9');
@@ -310,6 +315,9 @@ export function applyTheme(
     root.style.setProperty('--surface-header-from', '#33415c');
     root.style.setProperty('--surface-header-to', '#46557a');
     root.style.setProperty('--surface-header-text', '#f2f5f9');
+    setSlate([93, 88, 80, 66, 52, 42, 33, 25, 17, 10], 14);
+    setBrandPale('light', 88, 45);
+    setAccent(shades[800], shades[700], shades[600]);
   } else if (displayMode === 'custom') {
     const sw = buildCustomSwatches(valid)[customTier - 1];
     root.style.setProperty('--surface-page', sw.page);
@@ -324,6 +332,32 @@ export function applyTheme(
     root.style.setProperty('--surface-header-from', sw.headerFrom);
     root.style.setProperty('--surface-header-to', sw.headerTo);
     root.style.setProperty('--surface-header-text', sw.headerText);
+    if (customTier >= 3) {
+      setSlate([16, 20, 26, 45, 62, 72, 80, 87, 93, 97], 16);
+      setBrandPale('dark', 0, 0);
+      setAccent(hsl(84, 60), hsl(76, 62), hsl(68, 64));
+    } else {
+      setSlate([93, 88, 80, 66, 52, 42, 33, 25, 17, 10], 14);
+      setBrandPale('light', 88, 45);
+      setAccent(shades[800], shades[700], shades[600]);
+    }
+  } else {
+    // Light: explicit defaults so the mode is fully deterministic.
+    root.style.setProperty('--surface-page', '#f1f5f9');
+    root.style.setProperty('--surface-surface', '#ffffff');
+    root.style.setProperty('--surface-surface-alt', '#f1f5f9');
+    root.style.setProperty('--surface-surface-inset', '#f8fafc');
+    root.style.setProperty('--surface-text', '#1e293b');
+    root.style.setProperty('--surface-text-strong', '#0f172a');
+    root.style.setProperty('--surface-text-muted', '#475569');
+    root.style.setProperty('--surface-text-faint', '#94a3b8');
+    root.style.setProperty('--surface-border-soft', '#e2e8f0');
+    root.style.setProperty('--surface-header-from', shades[600]);
+    root.style.setProperty('--surface-header-to', shades[500]);
+    root.style.setProperty('--surface-header-text', '#ffffff');
+    setSlate([98, 95, 89, 79, 61, 45, 38, 27, 17, 9], 12);
+    setBrandPale('light', 95, 55);
+    setAccent(shades[700], shades[600], shades[500]);
   }
 }
 

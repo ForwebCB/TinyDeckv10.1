@@ -311,9 +311,9 @@ export default function App() {
   const totalStreak = settings.streak;
 
   return (
-    <div className="min-h-screen bg-brand-50 pb-24 font-sans text-slate-800">
+    <div className="min-h-screen bg-brand-50 surface-page theme-fade pb-24 font-sans text-slate-800">
       {/* Header */}
-      <header className="sticky top-0 z-20 bg-gradient-to-b from-brand-600 to-brand-500 text-white rounded-b-3xl px-5 pt-6 pb-5 shadow-lg shadow-black/20">
+      <header className="sticky top-0 z-20 bg-gradient-to-b from-brand-600 to-brand-500 header-gradient text-white rounded-b-3xl px-5 pt-6 pb-5 shadow-lg shadow-black/20">
         <div className="flex items-center justify-between">
           <div>
             <h1 className="text-2xl font-extrabold tracking-tight flex items-center gap-2">
@@ -380,11 +380,11 @@ export default function App() {
             {lastStudied && (
               <button
                 onClick={() => setSessionStart({ cards: lastStudied.cards, title: lastStudied.name })}
-                className="w-full mb-3 bg-white rounded-2xl border border-slate-200 shadow-sm p-4 flex items-center gap-3 text-left card-enter active:bg-slate-50 transition-colors"
+                className="w-full mb-3 surface-card rounded-2xl border border-slate-200 shadow-sm p-4 flex items-center gap-3 text-left card-enter active:bg-slate-50 transition-colors"
               >
                 <MasteryRing pct={lastStudied.mastery} />
                 <span className="flex-1 min-w-0">
-                  <span className="block text-[10px] font-bold uppercase tracking-wide text-brand-600">Continue studying</span>
+                  <span className="block text-[10px] font-bold uppercase tracking-wide text-accent">Continue studying</span>
                   <span className="block font-bold text-slate-800 truncate">{lastStudied.name}</span>
                   <span className="block text-xs text-slate-500">Pick up where you left off</span>
                 </span>
@@ -394,7 +394,7 @@ export default function App() {
 
             {/* Search & filter */}
             <div className="flex gap-2 items-center mb-3">
-              <div className="flex-1 flex items-center gap-2 bg-white rounded-xl px-3 py-2.5 shadow-sm border border-slate-200">
+              <div className="flex-1 flex items-center gap-2 surface-card rounded-xl px-3 py-2.5 shadow-sm border border-slate-200">
                 <Search size={16} className="text-slate-400 shrink-0" />
                 <input
                   value={search}
@@ -418,7 +418,7 @@ export default function App() {
                   className={`shrink-0 text-xs font-semibold rounded-full px-3 py-1.5 border transition-colors ${
                     activeTag === null
                       ? 'bg-brand-500 text-white border-brand-500'
-                      : 'bg-white text-slate-600 border-slate-200'
+                      : 'surface-card text-slate-600 border-slate-200'
                   }`}
                 >
                   All
@@ -454,7 +454,7 @@ export default function App() {
               {weakest.length >= 4 && (
                 <button
                   onClick={() => setSessionStart({ cards: weakest, title: 'Drill weakest cards' })}
-                  className="w-full bg-white border-2 border-brand-200 active:bg-brand-50 text-brand-700 font-bold rounded-2xl py-3.5 px-5 flex items-center justify-center gap-2 transition-colors"
+                  className="w-full surface-card border-2 border-brand-200 active:bg-brand-50 text-accent-strong font-bold rounded-2xl py-3.5 px-5 flex items-center justify-center gap-2 transition-colors"
                 >
                   <Zap size={18} /> Drill Weakest Cards
                 </button>
@@ -462,7 +462,7 @@ export default function App() {
               {filteredCards.length > 0 && (
                 <button
                   onClick={() => setBrowsing(filteredCards)}
-                  className="w-full bg-white border-2 border-brand-200 active:bg-brand-50 text-brand-700 font-bold rounded-2xl py-3.5 px-5 flex items-center justify-center gap-2 transition-colors"
+                  className="w-full surface-card border-2 border-brand-200 active:bg-brand-50 text-accent-strong font-bold rounded-2xl py-3.5 px-5 flex items-center justify-center gap-2 transition-colors"
                 >
                   <BookOpen size={18} /> Browse / Study Cards
                 </button>
@@ -492,7 +492,7 @@ export default function App() {
             {/* Deck list */}
             <h2 className="text-sm font-bold text-slate-500 uppercase tracking-wide mt-5 mb-2 px-1">Your decks</h2>
             {decks.length === 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200 p-6 text-center">
+              <div className="surface-card rounded-2xl border border-slate-200 p-6 text-center">
                 <Layers size={32} className="mx-auto text-slate-300 mb-2" />
                 <p className="font-semibold text-slate-700">No cards yet</p>
                 <p className="text-sm text-slate-500 mt-1">
@@ -539,7 +539,7 @@ export default function App() {
 
             {/* Mastery summary */}
             {cards.length > 0 && (
-              <div className="mt-5 bg-white rounded-2xl border border-slate-200 p-4">
+              <div className="mt-5 surface-card rounded-2xl border border-slate-200 p-4">
                 <h3 className="font-bold text-sm text-slate-700 mb-3">Mastery breakdown</h3>
                 <div className="grid grid-cols-4 gap-2 text-center">
                   {(['new', 'learning', 'familiar', 'mastered'] as const).map((lvl) => {
@@ -629,7 +629,7 @@ export default function App() {
       </main>
 
       {/* Bottom tab bar */}
-      <nav className="fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 pb-[env(safe-area-inset-bottom)]">
+      <nav className="fixed bottom-0 inset-x-0 z-20 surface-card border-t border-slate-200 pb-[env(safe-area-inset-bottom)]">
         <div className="max-w-lg mx-auto grid grid-cols-5">
           {(
             [
@@ -644,7 +644,7 @@ export default function App() {
               key={t}
               onClick={() => setTab(t)}
               className={`flex flex-col items-center py-2.5 gap-0.5 text-[10px] font-semibold transition-colors ${
-                tab === t ? 'text-brand-600' : 'text-slate-400'
+                tab === t ? 'text-accent' : 'text-slate-400'
               }`}
             >
               <Icon size={22} />

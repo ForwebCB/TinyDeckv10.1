@@ -34,11 +34,28 @@
   --surface-header-from: var(--brand-600);
   --surface-header-to: var(--brand-500);
   --surface-header-text: #ffffff;
+
+  /* Neutral text/border ramp (slate) mapped to variables so display modes can
+     re-skin every slate-* utility without touching semantic status colors. */
+  --slate-50: #f8fafc;
+  --slate-100: #f1f5f9;
+  --slate-200: #e2e8f0;
+  --slate-300: #cbd5e1;
+  --slate-400: #94a3b8;
+  --slate-500: #64748b;
+  --slate-600: #475569;
+  --slate-700: #334155;
+  --slate-800: #1e293b;
+  --slate-900: #0f172a;
+
+  /* Accent text roles (on-card brand-colored text). Buttons keep bg-brand-*
+     with literal white text; these flip with the mode for contrast. */
+  --accent-strong: #3730a3;
+  --accent: #4338ca;
+  --accent-soft: #4f46e5;
 }
 
-html[data-display-mode='dark'] {
-  --brand-50: rgba(255, 255, 255, 0.06);
-}
+
 
 @layer utilities {
   /* Display-mode-aware surface utilities. `!important`-free: they are plain
@@ -76,6 +93,18 @@ html[data-display-mode='dark'] {
   .header-text {
     color: var(--surface-header-text) !important;
   }
+  /* Brand-accent text roles. As text on cards these must flip with the mode
+     (dark indigo on light surfaces, pastel on dark) while bg-brand-500/600
+     buttons keep white text — so they use dedicated variables, not --brand-*. */
+  .text-accent-strong {
+    color: var(--accent-strong) !important;
+  }
+  .text-accent {
+    color: var(--accent) !important;
+  }
+  .text-accent-soft {
+    color: var(--accent-soft) !important;
+  }
 }
 
 @layer base {
@@ -85,6 +114,8 @@ html[data-display-mode='dark'] {
   }
   body {
     overscroll-behavior-y: none;
+    background-color: var(--surface-page);
+    color: var(--surface-text);
   }
   button {
     touch-action: manipulation;
