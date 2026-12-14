@@ -335,6 +335,7 @@ export interface HydrationResult {
 export async function hydrateFromCloudFirst(profile: ProfileId): Promise<HydrationResult> {
   try {
     const row = await readCloudRow(profile);
+    await loadTombstoneCache(profile);
     const remoteReviews = normalizeCardsState(row?.cards_state);
     const remoteStats = normalizeStats(row?.stats);
     const hasAnything = Boolean(
@@ -345,13 +346,17 @@ export async function hydrateFromCloudFirst(profile: ProfileId): Promise<Hydrati
       return { profile, status: 'empty', message: 'Starting fresh — no cloud progress yet.', learnedCards: 0 };
     }
 
-    const remoteCards = normalizeCardContents(row?.cards_state);
+    const remoteCards = normalizeCardContents(row?.cards_state).filter((c) => !isTombstoned(c.deck));
     if (remoteCards.length > 0) await putCards(remoteCards, profile);
 
+    const keepIds = new Set(remoteCards.map((c) => c.id));
+    const liveRemoteReviews = Object.fromEntries(
+      Object.entries(remoteReviews).filter(([cardId]) => keepIds.has(cardId))
+    );
     const localReviewMap = await getReviewStates(profile);
     const localReviews: Record<string, ReviewState> = {};
     for (const [cardId, state] of localReviewMap) localReviews[cardId] = state;
-    const mergedReviews = mergeReviewStates(localReviews, remoteReviews);
+    const mergedReviews = mergeReviewStates(localReviews, liveRemoteReviews);
     await putReviewStates(mergedReviews, profile);
 
     const localStats = await getAllStats(profile);
@@ -360,6 +365,7 @@ export async function hydrateFromCloudFirst(profile: ProfileId): Promise<Hydrati
     const settings = await getSettings(profile);
     const remoteCsvUrl = (row?.sheets_csv_url || '').trim();
     const statsThemeHex = themeHexFromStats(row?.stats);
+    const remoteTombstones = tombstoneListFromStats(row?.stats);
     const learnedCards = Object.values(mergedReviews).filter((r) => (r.strength ?? 0) >= 5).length;
 
     await saveSettings(
@@ -372,6 +378,7 @@ export async function hydrateFromCloudFirst(profile: ProfileId): Promise<Hydrati
         sheetsCsvUrl: isDefaultCsvUrl(settings.sheetsCsvUrl) && remoteCsvUrl ? remoteCsvUrl : settings.sheetsCsvUrl,
         displayMode: displayModeFromStats(row?.stats) ?? displayModeFromRow(row),
         customTier: customTierFromStats(row?.stats) ?? customTierFromRow(row),
+        deletedDecks: [...new Set([...(settings.deletedDecks ?? []), ...remoteTombstones])],
         lastCloudSyncAt: Date.now(),
         profileId: profile,
       },
@@ -392,6 +399,25 @@ export async function hydrateFromCloudFirst(profile: ProfileId): Promise<Hydrati
       learnedCards: 0,
     };
   }
+}
+
+/** Read the deleted-deck tombstone list from a cloud stats JSON. */
+export function tombstoneListFromStats(raw: unknown): string[] {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
+  const obj = raw as Record<string, unknown>;
+  const v = obj.deletedDecks ?? obj.deleted_decks;
+  return Array.isArray(v) ? v.map((d) => String(d)).filter(Boolean) : [];
+}
+
+function isTombstoned(deck: string): boolean {
+  return tombstoneCache.has(deck.trim().toLowerCase());
+}
+
+let tombstoneCache = new Set<string>();
+
+export async function loadTombstoneCache(profile: ProfileId): Promise<void> {
+  const settings = await getSettings(profile);
+  tombstoneCache = new Set((settings.deletedDecks ?? []).map((d) => d.trim().toLowerCase()));
 }
 
 export async function syncProgressWithSupabase(
@@ -419,6 +445,8 @@ export async function syncProgressWithSupabase(
     };
   }
 
+  await loadTombstoneCache(profile);
+
   const supabase = getClient(url, key);
 
   const { data: remoteRow, error } = await supabase
@@ -431,21 +459,40 @@ export async function syncProgressWithSupabase(
     throw new Error(cloudErrorMessage(error, 'could not read your progress'));
   }
 
-  const remoteCards = normalizeCardContents(remoteRow?.cards_state);
+  const remoteCards = normalizeCardContents(remoteRow?.cards_state).filter(
+    (c) => !isTombstoned(c.deck)
+  );
   if (remoteCards.length > 0) {
     await putCards(remoteCards, profile);
   }
 
-  const localCards = await getAllCards(profile);
+  const localCards = (await getAllCards(profile)).filter((c) => !isTombstoned(c.deck));
   const localReviews: Record<string, ReviewState> = {};
   for (const c of localCards) localReviews[c.id] = reviewFromCard(c);
   const localStats = await getAllStats(profile);
-  const settings = await getSettings(profile);
+  let settings = await getSettings(profile);
+
+  const remoteStats = normalizeStats(remoteRow?.stats);
+  // Merge in a newer device's tombstone list so deletions propagate between
+  // devices, then exclude those decks' review states from the merge/upload.
+  const remoteDeletedDecks = tombstoneListFromStats(remoteRow?.stats);
+  if (remoteDeletedDecks.length > 0) {
+    const merged = [...new Set([...(settings.deletedDecks ?? []), ...remoteDeletedDecks])];
+    if (merged.length !== (settings.deletedDecks ?? []).length) {
+      settings = { ...settings, deletedDecks: merged };
+      await saveSettings({ ...settings, profileId: profile }, profile);
+      tombstoneCache = new Set(merged.map((d) => d.trim().toLowerCase()));
+    }
+  }
 
   const remoteReviews = normalizeCardsState(remoteRow?.cards_state);
-  const remoteStats = normalizeStats(remoteRow?.stats);
-
-  const mergedReviews = mergeReviewStates(localReviews, remoteReviews);
+  // Review states for deleted decks must not survive the merge or the upload.
+  const remoteReviewList = Object.entries(normalizeCardsState(remoteRow?.cards_state));
+  const localCardIds = new Set(localCards.map((c) => c.id));
+  const mergedReviews = mergeReviewStates(
+    localReviews,
+    Object.fromEntries(remoteReviewList.filter(([cardId]) => localCardIds.has(cardId)))
+  );
   const mergedStats = mergeDailyStats(localStats, remoteStats);
 
   const xp = Math.max(settings.xp ?? 0, remoteRow?.xp ?? 0);
@@ -518,6 +565,7 @@ export async function syncProgressWithSupabase(
       customShadeIndex: settings.customTier ?? 1,
       deckProgress,
       stats: mergedStats,
+      deletedDecks: settings.deletedDecks ?? [],
     },
     xp,
     streak,

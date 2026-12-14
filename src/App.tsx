@@ -16,10 +16,16 @@ import {
   Package,
   BookOpen,
   Map as MapIcon,
+  Pencil,
+  CheckSquare,
+  Square,
+  Trash2,
+  X,
+  AlertTriangle,
 } from 'lucide-react';
 import type { Card, CardPack, DeckInfo, InputMode, SessionMode } from '@/lib/types';
 import { DEFAULT_PUBLISHED_TIERED_CSV_URL, MAX_STRENGTH } from '@/lib/types';
-import { getAllCards, getSettings, getAllPacks, putPack, deletePack } from '@/lib/db';
+import { getAllCards, getSettings, getAllPacks, putPack, deletePack, deleteDecksByNames, saveSettings } from '@/lib/db';
 import { deckMasteryPct, masteryLevel, pickWeakest } from '@/lib/srs';
 import { DeckCard, MasteryRing } from '@/components/DeckCard';
 import { StudySession } from '@/components/StudySession';
@@ -38,6 +44,7 @@ import type { ProfileId } from '@/lib/profile';
 import { triggerUnifiedSync } from '@/lib/unifiedSync';
 import { loadUserProfile } from '@/lib/userProfileStore';
 import { applyTheme, settingsThemeHex } from '@/lib/theme';
+import { loadTombstoneCache } from '@/lib/supabaseSync';
 
 type Tab = 'home' | 'path' | 'packs' | 'stats' | 'settings';
 
@@ -63,6 +70,11 @@ export default function App() {
   const [hydrationNote, setHydrationNote] = useState<string | null>(null);
   const [hydrationLearned, setHydrationLearned] = useState(0);
   const [showProfilePicker, setShowProfilePicker] = useState(() => !sessionStorage.getItem('tinydeck.profileSelected'));
+  const [selectMode, setSelectMode] = useState(false);
+  const [selectedDecks, setSelectedDecks] = useState<Set<string>>(new Set());
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [cloudSyncing, setCloudSyncing] = useState(false);
   const cloudAttemptedRef = useRef<Set<ProfileId>>(new Set());
   const activeProfileRef = useRef(activeProfile);
@@ -239,6 +251,10 @@ export default function App() {
     setCards([]);
     setSettingsState(null);
     setSyncMsg(null);
+    setSelectMode(false);
+    setSelectedDecks(new Set());
+    setConfirmDelete(false);
+    setDeleteError(null);
     cloudAttemptedRef.current.delete(next);
     setShowProfilePicker(false);
     sessionStorage.setItem('tinydeck.profileSelected', 'true');
@@ -251,6 +267,48 @@ export default function App() {
 
   function onProfileSelect(profile: ProfileId) {
     void switchProfile(profile);
+  }
+
+  function exitSelectMode() {
+    setSelectMode(false);
+    setSelectedDecks(new Set());
+    setConfirmDelete(false);
+    setDeleteError(null);
+  }
+
+  function toggleDeckSelection(name: string) {
+    setSelectedDecks((prev) => {
+      const next = new Set(prev);
+      if (next.has(name)) next.delete(name);
+      else next.add(name);
+      return next;
+    });
+  }
+
+  function handleSelectAllOrClear() {
+    const names = decks.map((d) => d.name);
+    const allSelected = names.length > 0 && names.every((n) => selectedDecks.has(n));
+    setSelectedDecks(allSelected ? new Set() : new Set(names));
+  }
+
+  async function handleDeleteSelected() {
+    if (selectedDecks.size === 0) return;
+    setDeleting(true);
+    setDeleteError(null);
+    const doomed = [...selectedDecks];
+    try {
+      await deleteDecksByNames(doomed, activeProfile);
+      const s = await getSettings(activeProfile);
+      await saveSettings({ ...s, deletedDecks: [...new Set([...(s.deletedDecks ?? []), ...doomed])] }, activeProfile);
+      await loadTombstoneCache(activeProfile);
+      await refresh(activeProfile);
+      exitSelectMode();
+      void doCloudSync(true, activeProfile);
+    } catch (e) {
+      setDeleteError(e instanceof Error ? e.message : 'Could not delete the selected decks.');
+      setDeleting(false);
+      setConfirmDelete(false);
+    }
   }
 
   if (showProfilePicker) {
@@ -333,6 +391,16 @@ export default function App() {
               <Zap size={16} className="text-amber-300" />
               <span className="font-bold text-sm">{settings.xp}</span>
             </div>
+            <button
+              onClick={() => (selectMode ? exitSelectMode() : setSelectMode(true))}
+              aria-pressed={selectMode}
+              className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-bold transition-colors ${
+                selectMode ? 'bg-white text-brand-700 shadow-sm' : 'bg-white/15 text-white active:bg-white/25'
+              }`}
+            >
+              {selectMode ? <X size={15} /> : <Pencil size={14} />}
+              {selectMode ? 'Done' : 'Edit'}
+            </button>
           </div>
         </div>
         <div className="mt-3 flex items-center gap-2">
@@ -365,6 +433,11 @@ export default function App() {
             <WifiOff size={13} /> Offline — everything still works
           </div>
         )}
+        {selectMode && (
+          <p className="mt-2 text-[11px] text-brand-100 flex items-center gap-1.5">
+            <CheckSquare size={12} /> Tap decks to select them for deletion. Nothing happens until you confirm.
+          </p>
+        )}
         {hydrationNote && online && (
           <p className="mt-2 text-[11px] text-brand-100 flex items-center gap-1.5">
             <Cloud size={12} /> {hydrationNote}
@@ -392,24 +465,26 @@ export default function App() {
               </button>
             )}
 
-            {/* Search & filter */}
-            <div className="flex gap-2 items-center mb-3">
-              <div className="flex-1 flex items-center gap-2 surface-card rounded-xl px-3 py-2.5 shadow-sm border border-slate-200">
-                <Search size={16} className="text-slate-400 shrink-0" />
-                <input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Search cards, decks, tags..."
-                  className="w-full text-sm outline-none bg-transparent"
-                />
+            {/* Search & filter (hidden in selection mode) */}
+            {!selectMode && (
+              <div className="flex gap-2 items-center mb-3">
+                <div className="flex-1 flex items-center gap-2 surface-card rounded-xl px-3 py-2.5 shadow-sm border border-slate-200">
+                  <Search size={16} className="text-slate-400 shrink-0" />
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search cards, decks, tags..."
+                    className="w-full text-sm outline-none bg-transparent"
+                  />
+                </div>
+                <button
+                  onClick={() => setEditing('new')}
+                  className="shrink-0 bg-brand-500 active:bg-brand-600 text-white rounded-xl px-3.5 py-2.5 shadow-sm flex items-center gap-1.5 text-sm font-semibold transition-colors"
+                >
+                  <Plus size={16} /> Card
+                </button>
               </div>
-              <button
-                onClick={() => setEditing('new')}
-                className="shrink-0 bg-brand-500 active:bg-brand-600 text-white rounded-xl px-3.5 py-2.5 shadow-sm flex items-center gap-1.5 text-sm font-semibold transition-colors"
-              >
-                <Plus size={16} /> Card
-              </button>
-            </div>
+            )}
 
             {allTags.length > 0 && (
               <div className="flex gap-2 overflow-x-auto pb-2 -mx-4 px-4 no-scrollbar">
@@ -512,6 +587,9 @@ export default function App() {
                       deck={d}
                       cards={deckCards}
                       mastery={deckMasteryPct(deckCards)}
+                      selecting={selectMode}
+                      selected={selectMode && selectedDecks.has(d.name)}
+                      onToggleSelect={() => toggleDeckSelection(d.name)}
                       onStudy={() => {
                         // Honor the deck's picked tier scope (right-side + selector) when studying.
                         const scope = getTierScope(activeProfile, d.name);
@@ -534,6 +612,86 @@ export default function App() {
                     />
                   );
                 })}
+              </div>
+            )}
+
+            {/* Selection action bar */}
+            {selectMode && (
+              <div className="mt-4 surface-card rounded-2xl border border-slate-200 shadow-sm p-3 flex items-center gap-2">
+                <button
+                  onClick={handleSelectAllOrClear}
+                  className="flex items-center gap-1.5 text-xs font-bold text-slate-600 active:text-slate-800 px-2 py-2 rounded-lg transition-colors"
+                >
+                  {decks.length > 0 && decks.every((d) => selectedDecks.has(d.name)) ? (
+                    <Square size={14} />
+                  ) : (
+                    <CheckSquare size={14} />
+                  )}
+                  {decks.length > 0 && decks.every((d) => selectedDecks.has(d.name)) ? 'Clear' : 'Select all'}
+                </button>
+                <button
+                  onClick={exitSelectMode}
+                  className="text-xs font-bold text-slate-600 active:text-slate-800 px-2 py-2 rounded-lg transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => setConfirmDelete(true)}
+                  disabled={selectedDecks.size === 0}
+                  className="ml-auto flex items-center gap-1.5 bg-rose-500 disabled:bg-slate-200 disabled:text-slate-400 active:bg-rose-600 text-white font-bold text-sm rounded-xl px-4 py-2.5 shadow-sm transition-colors"
+                >
+                  <Trash2 size={15} /> Delete ({selectedDecks.size})
+                </button>
+              </div>
+            )}
+
+            {/* Confirmation dialog */}
+            {confirmDelete && (
+              <div
+                className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+                role="dialog"
+                aria-modal="true"
+                aria-label="Confirm deletion"
+                onClick={() => !deleting && setConfirmDelete(false)}
+              >
+                <div
+                  className="surface-card rounded-2xl border border-slate-200 shadow-xl p-5 max-w-sm w-full card-enter"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
+                      <AlertTriangle size={20} />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-bold text-strong">Delete {selectedDecks.size} deck{selectedDecks.size === 1 ? '' : 's'}?</h3>
+                      <p className="text-sm text-muted mt-1">
+                        This permanently removes the selected deck{selectedDecks.size === 1 ? '' : 's'} and all their cards and study progress for{' '}
+                        {activeProfile}. This cannot be undone.
+                      </p>
+                      <p className="text-xs text-muted mt-2 font-semibold truncate">
+                        {[...selectedDecks].join(', ')}
+                      </p>
+                      {deleteError && <p className="text-xs font-semibold text-rose-500 mt-2">{deleteError}</p>}
+                    </div>
+                  </div>
+                  <div className="flex gap-2 mt-4">
+                    <button
+                      onClick={() => setConfirmDelete(false)}
+                      disabled={deleting}
+                      className="flex-1 border-2 border-slate-200 text-slate-600 font-bold rounded-xl py-2.5 text-sm transition-colors active:bg-slate-50 disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      onClick={() => void handleDeleteSelected()}
+                      disabled={deleting}
+                      className="flex-1 bg-rose-500 active:bg-rose-600 disabled:opacity-60 text-white font-bold rounded-xl py-2.5 text-sm flex items-center justify-center gap-1.5 transition-colors"
+                    >
+                      {deleting ? <RefreshCw size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                      {deleting ? 'Deleting...' : 'Delete'}
+                    </button>
+                  </div>
+                </div>
               </div>
             )}
 

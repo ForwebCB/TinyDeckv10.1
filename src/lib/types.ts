@@ -86,6 +86,8 @@ export interface Settings {
   themeHex?: string; // per-profile accent color, e.g. '#7C3AED' (empty = default)
   displayMode?: DisplayMode; // per-profile display mode (default 'light')
   customTier?: 1 | 2 | 3 | 4; // custom mode: which of the 4 hue swatches
+  /** Deck names the user deleted; CSV/cloud sync must not resurrect them. */
+  deletedDecks?: string[];
 }
 
 /** Display mode for the whole app look; see src/lib/theme.ts. */

@@ -100,6 +100,8 @@ export async function syncFromCsv(
   }
 
   const existing = await getAllCards(profile);
+  const tombstones = (await getSettings(profile)).deletedDecks ?? [];
+  const tombstoned = new Set(tombstones.map((d) => d.trim().toLowerCase()));
   const byId = new Map(existing.map((c) => [c.id, c]));
   // Fallback key: deck + question text, so rows whose id changed (or was left
   // blank) still match the existing card and keep its progress.
@@ -115,6 +117,7 @@ export async function syncFromCsv(
     result.total++;
 
     const deck = iDeck !== -1 ? (row[iDeck] || '').trim() || 'General' : 'General';
+    if (tombstoned.has(deck.trim().toLowerCase())) continue; // user deleted this deck
     const tags = iTags !== -1 ? splitTags(row[iTags] || '') : [];
     const frontImage = iFrontImg !== -1 ? (row[iFrontImg] || '').trim() || undefined : undefined;
     const backImage = iBackImg !== -1 ? (row[iBackImg] || '').trim() || undefined : undefined;

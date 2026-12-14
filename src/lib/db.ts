@@ -371,6 +371,38 @@ export async function deleteCard(id: string, profile?: ProfileId): Promise<void>
   });
 }
 
+/**
+ * Delete every card in the given decks for this profile, together with its
+ * review-progress rows, in one atomic pass. Returns the number of cards removed.
+ */
+export async function deleteDecksByNames(deckNames: string[], profile?: ProfileId): Promise<number> {
+  const names = new Set(deckNames.map((d) => d.trim().toLowerCase()).filter(Boolean));
+  if (names.size === 0) return 0;
+  await ensureMigrated();
+  const p = resolveProfile(profile);
+  const store = cardsStoreName(p);
+  const allCards = await tx<Card[]>(store, 'readonly', (s) => s.getAll());
+  const doomedIds = allCards.filter((c) => names.has(c.deck.trim().toLowerCase())).map((c) => c.id);
+  if (doomedIds.length === 0) return 0;
+  const doomedIdSet = new Set(doomedIds);
+  const allReviews = await tx<ProfileReviewRecord[]>('reviews', 'readonly', (s) => s.getAll());
+  const doomedReviewKeys = allReviews
+    .filter((r) => r.profile === p && doomedIdSet.has(r.cardId))
+    .map((r) => r.key);
+  const db = await openDb();
+  await new Promise<void>((resolve, reject) => {
+    const t = db.transaction([store, 'reviews'], 'readwrite');
+    const cardStore = t.objectStore(store);
+    for (const id of doomedIds) cardStore.delete(id);
+    const reviewStore = t.objectStore('reviews');
+    for (const key of doomedReviewKeys) reviewStore.delete(key);
+    t.oncomplete = () => resolve();
+    t.onerror = () => reject(t.error);
+    t.onabort = () => reject(t.error);
+  });
+  return doomedIds.length;
+}
+
 // ---------- Images ----------
 
 export async function putImage(img: ImageBlob, profile?: ProfileId): Promise<IDBValidKey> {

@@ -12,6 +12,9 @@ interface Props {
   onPracticeTiers?: (cards: Card[], title: string) => void;
   onOpenPath?: () => void;
   profile?: ProfileId;
+  selecting?: boolean;
+  selected?: boolean;
+  onToggleSelect?: () => void;
 }
 
 /** Ring color tiers: red -> orange -> green -> gold at 100%. */
@@ -162,7 +165,7 @@ function TierPickerMenu({
   );
 }
 
-export function DeckCard({ deck, cards, mastery, onStudy, onPracticeTiers, onOpenPath, profile }: Props) {
+export function DeckCard({ deck, cards, mastery, onStudy, onPracticeTiers, onOpenPath, profile, selecting, selected, onToggleSelect }: Props) {
   const [tierScope, setTierScopeState] = useState<TierScope | null>(() => getTierScope(profile, deck.name));
   function changeScope(scope: TierScope) {
     setTierScopeState(scope);
@@ -171,7 +174,53 @@ export function DeckCard({ deck, cards, mastery, onStudy, onPracticeTiers, onOpe
   const due = cards.filter((c) => c.dueAt <= Date.now()).length;
   const preview = cards.find((c) => c.frontImage || c.backImage);
   const tier = masteryTier(mastery);
-  const hasTiers = onPracticeTiers !== undefined && computeTiers(cards).length > 1;
+  const hasTiers = !selecting && onPracticeTiers !== undefined && computeTiers(cards).length > 1;
+
+  if (selecting) {
+    return (
+      <button
+        type="button"
+        onClick={onToggleSelect}
+        aria-pressed={selected}
+        aria-label={`${selected ? 'Deselect' : 'Select'} deck ${deck.name}`}
+        className={`w-full text-left surface-card rounded-2xl border-2 shadow-sm overflow-hidden card-enter transition-colors ${
+          selected ? 'border-brand-500 bg-brand-50/60' : 'border-soft'
+        }`}
+      >
+        <div className="flex items-center gap-3 p-4">
+          <span
+            aria-hidden
+            className={`w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
+              selected ? 'bg-brand-500 border-brand-500 text-white' : 'border-slate-300 text-transparent'
+            }`}
+          >
+            <Check size={14} strokeWidth={3} />
+          </span>
+          {preview ? (
+            <div className="w-[52px] h-[52px] rounded-xl overflow-hidden bg-slate-100 shrink-0">
+              <CardImage src={preview.frontImage || preview.backImage} className="w-full h-full object-cover" profile={profile} />
+            </div>
+          ) : null}
+          <div className="flex-1 min-w-0">
+            <h3 className={`font-bold truncate ${selected ? 'text-brand-700' : 'text-strong'}`}>{deck.name}</h3>
+            <p className="text-xs text-muted">
+              {cards.length} cards{due > 0 ? ` · ${due} due` : ' · all caught up'}
+            </p>
+            <div className="flex items-center gap-1.5 mt-1">
+              <span className={`text-[10px] font-bold rounded-full px-2 py-0.5 ${tier.softBg} ${tier.text}`}>{tier.label}</span>
+              {deck.tags.slice(0, 2).map((t) => (
+                <span key={t} className="text-[10px] bg-brand-50 text-brand-600 font-semibold rounded-full px-2 py-0.5">
+                  {t}
+                </span>
+              ))}
+              {deck.tags.length > 2 && <span className="text-[10px] text-slate-400">+{deck.tags.length - 2}</span>}
+            </div>
+          </div>
+          <MasteryRing pct={mastery} />
+        </div>
+      </button>
+    );
+  }
 
   return (
     <div className="surface-card rounded-2xl border border-soft shadow-sm overflow-hidden card-enter">
